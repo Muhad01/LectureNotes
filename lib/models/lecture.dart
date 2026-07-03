@@ -87,3 +87,79 @@ class Attachment {
         remote: RemoteFile.fromJson(j['remote']),
       );
 }
+
+class Lecture {
+  Lecture({
+    required this.id,
+    required this.title,
+    required this.course,
+    required this.createdAt,
+    List<AudioSegment>? segments,
+    List<Attachment>? attachments,
+    this.transcript,
+    this.transcriptSource,
+    this.offlineTranscript,
+    this.notes,
+    this.notesAt,
+    this.status = 'new',
+  })  : segments = segments ?? [],
+        attachments = attachments ?? [];
+
+  final String id;
+  String title;
+  String course;
+  final int createdAt;
+  final List<AudioSegment> segments;
+  final List<Attachment> attachments;
+
+  /// Transcript used for the notes ('gemini' or 'offline').
+  String? transcript;
+  String? transcriptSource;
+
+  /// Transcript made on the phone with Whisper (no internet).
+  String? offlineTranscript;
+  String? notes;
+  int? notesAt;
+
+  /// 'new' | 'recording' | 'recorded' | 'interrupted'
+  String status;
+
+  int get durationSec => segments.fold(0, (sum, s) => sum + s.durationSec);
+  int get boardCount => attachments.where((a) => a.kind == 'board').length;
+  int get slidesCount => attachments.where((a) => a.kind == 'slides').length;
+  DateTime get created => DateTime.fromMillisecondsSinceEpoch(createdAt);
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'title': title,
+        'course': course,
+        'createdAt': createdAt,
+        'segments': segments.map((s) => s.toJson()).toList(),
+        'attachments': attachments.map((a) => a.toJson()).toList(),
+        'transcript': transcript,
+        'transcriptSource': transcriptSource,
+        'offlineTranscript': offlineTranscript,
+        'notes': notes,
+        'notesAt': notesAt,
+        'status': status,
+      };
+
+  factory Lecture.fromJson(Map<String, dynamic> j) => Lecture(
+        id: j['id'] as String,
+        title: j['title'] as String,
+        course: (j['course'] as String?) ?? '',
+        createdAt: j['createdAt'] as int,
+        segments: ((j['segments'] as List?) ?? [])
+            .map((e) => AudioSegment.fromJson(Map<String, dynamic>.from(e as Map)))
+            .toList(),
+        attachments: ((j['attachments'] as List?) ?? [])
+            .map((e) => Attachment.fromJson(Map<String, dynamic>.from(e as Map)))
+            .toList(),
+        transcript: j['transcript'] as String?,
+        transcriptSource: j['transcriptSource'] as String?,
+        offlineTranscript: j['offlineTranscript'] as String?,
+        notes: j['notes'] as String?,
+        notesAt: j['notesAt'] as int?,
+        status: (j['status'] as String?) ?? 'recorded',
+      );
+}
