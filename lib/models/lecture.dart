@@ -53,3 +53,37 @@ class AudioSegment {
 }
 
 /// A board photo or a slides/handout file.
+class Attachment {
+  Attachment({required this.file, required this.kind, required this.mime, required this.addedAt, this.atSec, this.remote});
+
+  final String file;
+
+  /// 'board' (photo of the board or notes) or 'slides' (PDF or slide image).
+  final String kind;
+  final String mime;
+  final int addedAt;
+
+  /// Seconds into the lecture when the photo was taken (null if added afterwards).
+  final int? atSec;
+  RemoteFile? remote;
+
+  bool get isImage => mime.startsWith('image/');
+
+  Map<String, dynamic> toJson() => {
+        'file': file,
+        'kind': kind,
+        'mime': mime,
+        'addedAt': addedAt,
+        'atSec': atSec,
+        'remote': remote?.toJson(),
+      };
+
+  factory Attachment.fromJson(Map<String, dynamic> j) => Attachment(
+        file: j['file'] as String,
+        kind: j['kind'] as String,
+        mime: j['mime'] as String,
+        addedAt: j['addedAt'] as int,
+        atSec: j['atSec'] as int?,
+        remote: RemoteFile.fromJson(j['remote']),
+      );
+}
