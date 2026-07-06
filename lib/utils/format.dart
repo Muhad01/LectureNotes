@@ -1,0 +1,9 @@
+String _two(int n) => n.toString().padLeft(2, '0');
+
+/// 75 -> "01:15", 3725 -> "1:02:05"
+String fmtDuration(int totalSec) {
+  final h = totalSec ~/ 3600;
+  final m = (totalSec % 3600) ~/ 60;
+  final s = totalSec % 60;
+  return h > 0 ? '$h:${_two(m)}:${_two(s)}' : '${_two(m)}:${_two(s)}';
+}
