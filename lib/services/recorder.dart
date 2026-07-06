@@ -87,4 +87,54 @@ class LectureRecorder extends ChangeNotifier {
       }
     }
   }
+
+  Future<void> pause() async {
+    if (!recording || paused) return;
+    await _rec.pause();
+    paused = true;
+    notifyListeners();
+  }
+
+  Future<void> resume() async {
+    if (!recording || !paused) return;
+    await _rec.resume();
+    paused = false;
+    notifyListeners();
+  }
+
+  Future<void> stop() async {
+    _ticker?.cancel();
+    await _amp?.cancel();
+    _amp = null;
+    while (_rotating) {
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+    }
+    recording = false;
+    try {
+      await _rec.stop();
+    } catch (_) {}
+    try {
+      await _service.invokeMethod('stop');
+    } catch (_) {}
+
+    for (final s in [...lecture.segments]) {
+      if (s.durationSec == 0) {
+        lecture.segments.remove(s);
+        final f = LectureStore.fileOf(lecture, s.file);
+        if (await f.exists()) await f.delete();
+      }
+    }
+    lecture.status = 'recorded';
+    await LectureStore.save(lecture);
+    level = 0;
+    notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _ticker?.cancel();
+    _amp?.cancel();
+    _rec.dispose();
+    super.dispose();
+  }
 }
