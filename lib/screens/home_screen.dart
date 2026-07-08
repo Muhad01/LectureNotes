@@ -118,3 +118,67 @@ class _EmptyState extends StatelessWidget {
     );
   }
 }
+
+class _LectureTile extends StatelessWidget {
+  const _LectureTile({required this.lecture, required this.onTap});
+  final Lecture lecture;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = lecture;
+    final c = Theme.of(context).colorScheme;
+    final t = Theme.of(context).textTheme;
+    final meta = [
+      if (l.course.isNotEmpty) l.course,
+      fmtShortDate(l.created),
+      fmtDuration(l.durationSec),
+    ].join(' · ');
+    return Card(
+      margin: const EdgeInsets.only(bottom: 10),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Row(children: [
+            CircleAvatar(
+              backgroundColor: l.notes != null ? c.primary : c.surfaceContainerHighest,
+              foregroundColor: l.notes != null ? c.onPrimary : c.onSurfaceVariant,
+              child: Icon(l.notes != null ? Icons.menu_book : Icons.graphic_eq),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(l.title, style: t.titleMedium?.copyWith(fontWeight: FontWeight.w600), maxLines: 1, overflow: TextOverflow.ellipsis),
+                const SizedBox(height: 2),
+                Text(meta, style: t.bodySmall?.copyWith(color: c.onSurfaceVariant)),
+                const SizedBox(height: 6),
+                Wrap(spacing: 6, runSpacing: 4, children: [
+                  if (l.notes != null) _Chip('Notes ready', c.primaryContainer, c.onPrimaryContainer),
+                  if (l.notes == null) _Chip('Notes not generated', c.surfaceContainerHighest, c.onSurfaceVariant),
+                  if (l.boardCount > 0) _Chip('${l.boardCount} board', c.secondaryContainer, c.onSecondaryContainer),
+                  if (l.slidesCount > 0) _Chip('${l.slidesCount} slides', c.secondaryContainer, c.onSecondaryContainer),
+                  if (l.status == 'interrupted') _Chip('Recovered', c.errorContainer, c.onErrorContainer),
+                ]),
+              ]),
+            ),
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
+class _Chip extends StatelessWidget {
+  const _Chip(this.label, this.bg, this.fg);
+  final String label;
+  final Color bg, fg;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+        decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(8)),
+        child: Text(label, style: TextStyle(fontSize: 11.5, color: fg, fontWeight: FontWeight.w600)),
+      );
+}
