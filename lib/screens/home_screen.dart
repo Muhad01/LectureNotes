@@ -92,3 +92,29 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 }
+
+class _EmptyState extends StatelessWidget {
+  const _EmptyState();
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    final c = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.only(top: 80),
+      child: Column(children: [
+        Icon(Icons.school_outlined, size: 72, color: c.primary),
+        const SizedBox(height: 16),
+        Text('No lectures yet', style: t.titleLarge),
+        const SizedBox(height: 8),
+        Text(
+          'Tap "Record lecture" in class. No internet needed.\n'
+          'Snap the board while recording, add slides any time,\n'
+          'then generate full notes when you\'re back on Wi-Fi.',
+          textAlign: TextAlign.center,
+          style: t.bodyMedium?.copyWith(color: c.onSurfaceVariant),
+        ),
+      ]),
+    );
+  }
+}
