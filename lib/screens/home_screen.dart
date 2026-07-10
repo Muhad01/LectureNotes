@@ -182,3 +182,44 @@ class _Chip extends StatelessWidget {
         child: Text(label, style: TextStyle(fontSize: 11.5, color: fg, fontWeight: FontWeight.w600)),
       );
 }
+
+class _NewLectureDialog extends StatefulWidget {
+  const _NewLectureDialog();
+
+  @override
+  State<_NewLectureDialog> createState() => _NewLectureDialogState();
+}
+
+class _NewLectureDialogState extends State<_NewLectureDialog> {
+  late final _title = TextEditingController(text: 'Lecture · ${fmtShortDate(DateTime.now())}');
+  late final _course = TextEditingController(text: AppSettings.lastCourse);
+
+  @override
+  void dispose() {
+    _title.dispose();
+    _course.dispose();
+    super.dispose();
+  }
+
+  void _submit() => Navigator.of(context).pop((_title.text.trim().isEmpty ? 'Lecture' : _title.text.trim(), _course.text.trim()));
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('New lecture'),
+      content: Column(mainAxisSize: MainAxisSize.min, children: [
+        TextField(controller: _title, autofocus: true, decoration: const InputDecoration(labelText: 'Topic / title')),
+        const SizedBox(height: 12),
+        TextField(
+          controller: _course,
+          decoration: const InputDecoration(labelText: 'Course (optional)', hintText: 'e.g. Operating Systems'),
+          onSubmitted: (_) => _submit(),
+        ),
+      ]),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+        FilledButton.icon(onPressed: _submit, icon: const Icon(Icons.mic), label: const Text('Start recording')),
+      ],
+    );
+  }
+}
