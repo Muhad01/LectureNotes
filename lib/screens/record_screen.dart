@@ -167,3 +167,63 @@ class _RecordScreenState extends State<RecordScreen> {
     );
   }
 }
+
+class _LevelBar extends StatelessWidget {
+  const _LevelBar({required this.level});
+  final double level;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = Theme.of(context).colorScheme;
+    const bars = 24;
+    return SizedBox(
+      height: 40,
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: List.generate(bars, (i) {
+          final center = (i - bars / 2).abs() / (bars / 2);
+          final h = 6 + 34 * level * (1 - center * 0.7);
+          return AnimatedContainer(
+            duration: const Duration(milliseconds: 140),
+            margin: const EdgeInsets.symmetric(horizontal: 2),
+            width: 5,
+            height: h,
+            decoration: BoxDecoration(color: c.primary.withValues(alpha: 0.35 + 0.65 * level), borderRadius: BorderRadius.circular(3)),
+          );
+        }),
+      ),
+    );
+  }
+}
+
+class _RoundAction extends StatelessWidget {
+  const _RoundAction({required this.icon, required this.label, required this.onTap, this.big = false, this.danger = false});
+  final IconData icon;
+  final String label;
+  final VoidCallback? onTap;
+  final bool big, danger;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = Theme.of(context).colorScheme;
+    final size = big ? 84.0 : 64.0;
+    final bg = danger ? c.errorContainer : (big ? c.primary : c.secondaryContainer);
+    final fg = danger ? c.onErrorContainer : (big ? c.onPrimary : c.onSecondaryContainer);
+    return Opacity(
+      opacity: onTap == null ? 0.4 : 1,
+      child: Column(mainAxisSize: MainAxisSize.min, children: [
+        Material(
+          color: bg,
+          shape: const CircleBorder(),
+          child: InkWell(
+            customBorder: const CircleBorder(),
+            onTap: onTap,
+            child: SizedBox(width: size, height: size, child: Icon(icon, color: fg, size: big ? 44 : 28)),
+          ),
+        ),
+        const SizedBox(height: 6),
+        Text(label, style: Theme.of(context).textTheme.labelMedium),
+      ]),
+    );
+  }
+}
