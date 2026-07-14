@@ -10,6 +10,7 @@ dependencies:
   flutter:
     sdk: flutter
   record: ^6.0.0              # offline mic recording (16 kHz mono WAV)
+  camera: ^0.11.0             # in-app camera so recording never pauses for board photos
   path_provider: ^2.1.4
   path: ^1.9.0
   shared_preferences: ^2.3.2
