@@ -11,6 +11,8 @@ dependencies:
     sdk: flutter
   record: ^6.0.0              # offline mic recording (16 kHz mono WAV)
   camera: ^0.11.0             # in-app camera so recording never pauses for board photos
+  image_picker: ^1.1.2        # pick existing photos from the gallery
+  file_picker: ^10.1.0        # pick slide PDFs / images
   path_provider: ^2.1.4
   path: ^1.9.0
   shared_preferences: ^2.3.2
