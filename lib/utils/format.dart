@@ -13,3 +13,9 @@ const _months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 
 String fmtDate(DateTime d) => '${d.day} ${_months[d.month - 1]} ${d.year}, ${_two(d.hour)}:${_two(d.minute)}';
 
 String fmtShortDate(DateTime d) => '${d.day} ${_months[d.month - 1]}';
+
+/// Rough size of a 16 kHz mono 16-bit WAV.
+String fmtAudioSize(int seconds) {
+  final mb = seconds * 32000 / 1e6;
+  return mb < 1 ? '<1 MB' : '${mb.round()} MB';
+}
