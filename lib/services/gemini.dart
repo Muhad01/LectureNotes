@@ -15,3 +15,81 @@ class GeminiException implements Exception {
 }
 
 /// Minimal Gemini REST client: Files API upload + generateContent.
+class GeminiClient {
+  GeminiClient(this.apiKey);
+
+  final String apiKey;
+  final http.Client _http = http.Client();
+  static const _base = 'https://generativelanguage.googleapis.com';
+
+  void close() => _http.close();
+
+  static Map<String, dynamic> text(String t) => {'text': t};
+  static Map<String, dynamic> file(RemoteFile f) => {
+        'file_data': {'mime_type': f.mime, 'file_uri': f.uri}
+      };
+
+  /// Resumable upload, streamed from disk so a 100 MB recording never sits in memory.
+  Future<RemoteFile> upload(File f, String mime,
+      {required String displayName, void Function(double fraction)? onProgress}) async {
+    final length = await f.length();
+    final start = await _retry(() => _http.post(
+          Uri.parse('$_base/upload/v1beta/files'),
+          headers: {
+            'x-goog-api-key': apiKey,
+            'X-Goog-Upload-Protocol': 'resumable',
+            'X-Goog-Upload-Command': 'start',
+            'X-Goog-Upload-Header-Content-Length': '$length',
+            'X-Goog-Upload-Header-Content-Type': mime,
+            'Content-Type': 'application/json',
+          },
+          body: jsonEncode({
+            'file': {'display_name': displayName}
+          }),
+        ));
+    _check(start);
+    final uploadUrl = start.headers['x-goog-upload-url'];
+    if (uploadUrl == null) throw GeminiException('Upload failed: Google did not return an upload address.');
+
+    final req = http.StreamedRequest('POST', Uri.parse(uploadUrl))
+      ..headers.addAll({'X-Goog-Upload-Offset': '0', 'X-Goog-Upload-Command': 'upload, finalize'})
+      ..contentLength = length;
+    var sent = 0;
+    f.openRead().listen(
+      (chunk) {
+        sent += chunk.length;
+        onProgress?.call(sent / length);
+        req.sink.add(chunk);
+      },
+      onDone: req.sink.close,
+      onError: (Object e, StackTrace st) => req.sink.addError(e, st),
+      cancelOnError: true,
+    );
+    final resp = await http.Response.fromStream(await _http.send(req));
+    _check(resp);
+
+    final info = (jsonDecode(resp.body) as Map<String, dynamic>)['file'] as Map<String, dynamic>;
+    final remote = RemoteFile(
+      uri: info['uri'] as String,
+      name: info['name'] as String,
+      mime: mime,
+      uploadedAt: DateTime.now().millisecondsSinceEpoch,
+    );
+    await _waitUntilActive(remote.name, info['state'] as String?);
+    return remote;
+  }
+
+  /// Audio and PDFs are processed by Google before they can be used.
+  Future<void> _waitUntilActive(String name, String? state) async {
+    var s = state;
+    var tries = 0;
+    while (s == 'PROCESSING') {
+      if (++tries > 200) throw GeminiException('Google is taking too long to process the file. Try again later.');
+      await Future<void>.delayed(const Duration(seconds: 3));
+      final r = await _retry(() => _http.get(Uri.parse('$_base/v1beta/$name'), headers: {'x-goog-api-key': apiKey}));
+      _check(r);
+      s = (jsonDecode(r.body) as Map<String, dynamic>)['state'] as String?;
+    }
+    if (s == 'FAILED') throw GeminiException('Google could not process one of the files.');
+  }
+}
