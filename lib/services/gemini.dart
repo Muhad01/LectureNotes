@@ -92,4 +92,84 @@ class GeminiClient {
     }
     if (s == 'FAILED') throw GeminiException('Google could not process one of the files.');
   }
+
+  Future<String> generate(String model, List<Map<String, dynamic>> parts,
+      {double temperature = 0.3, int maxOutputTokens = 32768}) async {
+    final r = await _retry(() => _http.post(
+          Uri.parse('$_base/v1beta/models/$model:generateContent'),
+          headers: {'x-goog-api-key': apiKey, 'Content-Type': 'application/json'},
+          body: jsonEncode({
+            'contents': [
+              {'role': 'user', 'parts': parts}
+            ],
+            'generationConfig': {'temperature': temperature, 'maxOutputTokens': maxOutputTokens},
+          }),
+        ));
+    _check(r);
+
+    final data = jsonDecode(r.body) as Map<String, dynamic>;
+    final candidates = data['candidates'] as List?;
+    if (candidates == null || candidates.isEmpty) {
+      final reason = (data['promptFeedback'] as Map?)?['blockReason'];
+      throw GeminiException('Gemini returned no answer${reason != null ? ' (blocked: $reason)' : ''}.');
+    }
+    final c = candidates.first as Map<String, dynamic>;
+    final outParts = ((c['content'] as Map?)?['parts'] as List?) ?? const [];
+    final out = outParts
+        .whereType<Map>()
+        .where((p) => p['thought'] != true)
+        .map((p) => p['text'])
+        .whereType<String>()
+        .join();
+    if (out.trim().isEmpty) throw GeminiException('Gemini returned an empty answer (${c['finishReason']}).');
+    if (c['finishReason'] == 'MAX_TOKENS') {
+      return '$out\n\n_[Cut off here: the answer hit Gemini\'s length limit.]_';
+    }
+    return out;
+  }
+
+  Future<http.Response> _retry(Future<http.Response> Function() call) async {
+    const waits = [Duration(seconds: 3), Duration(seconds: 10), Duration(seconds: 30)];
+    for (var i = 0;; i++) {
+      try {
+        final r = await call();
+        if ((r.statusCode == 429 || r.statusCode >= 500) && i < waits.length) {
+          await Future<void>.delayed(waits[i]);
+          continue;
+        }
+        return r;
+      } on SocketException {
+        if (i < waits.length) {
+          await Future<void>.delayed(waits[i]);
+          continue;
+        }
+        throw GeminiException('No internet connection. Connect to Wi-Fi and try again.');
+      } on http.ClientException {
+        if (i < waits.length) {
+          await Future<void>.delayed(waits[i]);
+          continue;
+        }
+        throw GeminiException('Network error. Check your connection and try again.');
+      }
+    }
+  }
+
+  void _check(http.Response r) {
+    if (r.statusCode >= 200 && r.statusCode < 300) return;
+    String msg;
+    try {
+      msg = ((jsonDecode(r.body) as Map)['error'] as Map)['message'] as String;
+    } catch (_) {
+      msg = r.body.length > 300 ? r.body.substring(0, 300) : r.body;
+    }
+    if (r.statusCode == 400 && msg.toLowerCase().contains('api key')) {
+      msg = 'Your Gemini API key is not valid. Check it in Settings.';
+    } else if (r.statusCode == 429) {
+      msg = 'Gemini free-tier limit reached. Wait a minute (or until tomorrow if it is the daily limit) '
+          'and tap Generate again. Finished parts are saved, so it continues where it stopped.\n\n$msg';
+    } else if (r.statusCode == 404) {
+      msg = 'Model not found. Check the model name in Settings.\n\n$msg';
+    }
+    throw GeminiException(msg, r.statusCode);
+  }
 }
