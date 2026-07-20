@@ -19,3 +19,26 @@ add the slides, and later turn it all into full study notes.
 
 Everything is saved on the phone. If the internet drops or you hit the free limit, tap Generate again.
 It continues from the last finished part.
+
+## Setup (one time, about 15 minutes)
+
+You need:
+- **Flutter 3.32 or newer**
+- **Android Studio**, with the **NDK** and **CMake** installed (SDK Manager → SDK Tools). The offline Whisper engine is compiled with them.
+- An Android phone running Android 7+ with **USB debugging** on
+
+Then, in this folder:
+
+```bash
+# Windows
+powershell -ExecutionPolicy Bypass -File setup.ps1
+# macOS / Linux
+bash setup.sh
+
+flutter run --release          # installs on the connected phone
+# or
+flutter build apk --release    # APK in build/app/outputs/flutter-apk/
+```
+
+The setup script creates the Android project and adds the microphone and camera permissions.
+It also adds the background-recording service and sets `minSdk = 24`.
