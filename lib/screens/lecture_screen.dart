@@ -219,4 +219,45 @@ class _LectureScreenState extends State<LectureScreen> with SingleTickerProvider
       ));
     }
   }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(l.title, maxLines: 1, overflow: TextOverflow.ellipsis),
+        actions: [
+          if (l.notes != null) IconButton(onPressed: _share, icon: const Icon(Icons.ios_share), tooltip: 'Share notes'),
+          PopupMenuButton<String>(
+            onSelected: (v) => switch (v) {
+              'regen' => _generate(),
+              'redo' => _generate(redoTranscript: true),
+              'offline' => _offlineTranscribe(),
+              'continue' => _continueRecording(),
+              'copy' => _copy(l.notes ?? '', 'Notes'),
+              'rename' => _rename(),
+              'delete' => _delete(),
+              _ => null,
+            },
+            itemBuilder: (_) => [
+              if (l.notes != null) const PopupMenuItem(value: 'regen', child: Text('Regenerate notes')),
+              if (l.notes != null) const PopupMenuItem(value: 'copy', child: Text('Copy notes')),
+              const PopupMenuItem(value: 'redo', child: Text('Redo transcript + notes')),
+              const PopupMenuItem(value: 'offline', child: Text('Transcribe offline (on phone)')),
+              const PopupMenuItem(value: 'continue', child: Text('Continue recording')),
+              const PopupMenuItem(value: 'rename', child: Text('Edit title / course')),
+              const PopupMenuItem(value: 'delete', child: Text('Delete lecture')),
+            ],
+          ),
+        ],
+        bottom: TabBar(controller: _tabs, tabs: const [Tab(text: 'Notes'), Tab(text: 'Transcript'), Tab(text: 'Files')]),
+      ),
+      body: Column(children: [
+        if (_busy) _ProgressCard(stage: _stage, fraction: _fraction),
+        if (_error != null && !_busy) _ErrorCard(message: _error!, onRetry: _generate, onClose: () => setState(() => _error = null)),
+        Expanded(
+          child: TabBarView(controller: _tabs, children: [_notesTab(), _transcriptTab(), _filesTab()]),
+        ),
+      ]),
+    );
+  }
 }
