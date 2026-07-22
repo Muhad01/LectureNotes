@@ -42,3 +42,11 @@ flutter build apk --release    # APK in build/app/outputs/flutter-apk/
 
 The setup script creates the Android project and adds the microphone and camera permissions.
 It also adds the background-recording service and sets `minSdk = 24`.
+
+### Gemini API key (free)
+1. Open https://aistudio.google.com/apikey and click **Create API key**.
+2. In the app, go to **Settings** and paste the key.
+
+Things to know about the free tier:
+- It has per-minute and per-day limits. A one-hour lecture is about 6 audio parts plus one notes call.
+- Google may use free-tier inputs to improve its products. If that matters for a lecture, use a paid key, or turn on *Save mobile data* so only the offline transcript is sent.
