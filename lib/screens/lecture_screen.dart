@@ -113,4 +113,110 @@ class _LectureScreenState extends State<LectureScreen> with SingleTickerProvider
       if (mounted) setState(() => _busy = false);
     }
   }
+
+  Future<void> _needKey() async {
+    final go = await showDialog<bool>(
+      context: context,
+      builder: (_) => AlertDialog(
+        title: const Text('Gemini key needed'),
+        content: const Text('Notes are written by Google Gemini, which is free with your own API key. '
+            'Get one at aistudio.google.com/apikey and paste it in Settings.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Open Settings')),
+        ],
+      ),
+    );
+    if (go == true && mounted) {
+      await Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SettingsScreen()));
+      if (mounted) setState(() {});
+    }
+  }
+
+  Future<void> _share() async {
+    final notes = l.notes;
+    if (notes == null) return;
+    final dir = await getTemporaryDirectory();
+    final safe = l.title.replaceAll(RegExp(r'[^\w\- ]'), '').trim();
+    final f = File(p.join(dir.path, '${safe.isEmpty ? 'notes' : safe}.md'));
+    await f.writeAsString(notes);
+    await SharePlus.instance.share(ShareParams(files: [XFile(f.path)], subject: l.title));
+  }
+
+  Future<void> _copy(String text, String what) async {
+    await Clipboard.setData(ClipboardData(text: text));
+    if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$what copied')));
+  }
+
+  Future<void> _rename() async {
+    final title = TextEditingController(text: l.title);
+    final course = TextEditingController(text: l.course);
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (_) => AlertDialog(
+        title: const Text('Edit lecture'),
+        content: Column(mainAxisSize: MainAxisSize.min, children: [
+          TextField(controller: title, decoration: const InputDecoration(labelText: 'Topic / title')),
+          const SizedBox(height: 12),
+          TextField(controller: course, decoration: const InputDecoration(labelText: 'Course')),
+        ]),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Save')),
+        ],
+      ),
+    );
+    if (ok == true) {
+      l.title = title.text.trim().isEmpty ? l.title : title.text.trim();
+      l.course = course.text.trim();
+      await LectureStore.save(l);
+      if (mounted) setState(() {});
+    }
+    title.dispose();
+    course.dispose();
+  }
+
+  Future<void> _delete() async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (_) => AlertDialog(
+        title: const Text('Delete this lecture?'),
+        content: const Text('The recording, photos, slides and notes will be removed from this phone.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: Theme.of(context).colorScheme.error),
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+    if (ok == true) {
+      await LectureStore.delete(l);
+      if (mounted) Navigator.pop(context);
+    }
+  }
+
+  Future<void> _continueRecording() async {
+    await Navigator.of(context).push<bool>(MaterialPageRoute(builder: (_) => RecordScreen(lecture: l)));
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _boardPhotos() async {
+    await Navigator.of(context).push(MaterialPageRoute(
+      builder: (_) => BoardCameraScreen(onCaptured: (path) => LectureStore.importFile(l, path, kind: 'board')),
+    ));
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _added(Future<int> f) async {
+    final n = await f;
+    if (mounted && n > 0) {
+      setState(() {});
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(l.notes != null ? 'Added $n. Tap Regenerate to include them in the notes.' : 'Added $n file${n == 1 ? '' : 's'}'),
+      ));
+    }
+  }
 }
