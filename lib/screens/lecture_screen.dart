@@ -313,4 +313,108 @@ class _LectureScreenState extends State<LectureScreen> with SingleTickerProvider
       ],
     ]);
   }
+
+  Widget _transcriptTab() {
+    final online = l.transcript != null && l.transcriptSource == 'gemini' ? l.transcript : null;
+    final offline = l.offlineTranscript;
+    final showOffline = offline != null && (_showOffline || online == null);
+    final text = showOffline ? offline : online;
+    final c = Theme.of(context).colorScheme;
+    final t = Theme.of(context).textTheme;
+
+    return ListView(padding: const EdgeInsets.fromLTRB(16, 12, 16, 48), children: [
+      if (online != null && offline != null)
+        SegmentedButton<bool>(
+          segments: const [
+            ButtonSegment(value: false, label: Text('Gemini'), icon: Icon(Icons.cloud_outlined)),
+            ButtonSegment(value: true, label: Text('On-phone'), icon: Icon(Icons.phone_android)),
+          ],
+          selected: {showOffline},
+          onSelectionChanged: (s) => setState(() => _showOffline = s.first),
+        ),
+      if (text == null) ...[
+        const SizedBox(height: 24),
+        Text('No transcript yet', textAlign: TextAlign.center, style: t.titleMedium),
+        const SizedBox(height: 8),
+        Text(
+          'Generating notes also creates a transcript (online).\n'
+          'Or transcribe right here on the phone with no internet. It is slower and less accurate for Urdu.',
+          textAlign: TextAlign.center,
+          style: t.bodyMedium?.copyWith(color: c.onSurfaceVariant),
+        ),
+        const SizedBox(height: 16),
+      ] else ...[
+        const SizedBox(height: 12),
+        Row(children: [
+          Text(showOffline ? 'Made on this phone (Whisper)' : 'Made by Gemini',
+              style: t.labelMedium?.copyWith(color: c.onSurfaceVariant)),
+          const Spacer(),
+          IconButton(onPressed: () => _copy(text, 'Transcript'), icon: const Icon(Icons.copy, size: 20), tooltip: 'Copy'),
+        ]),
+        SelectableText(text, style: t.bodyLarge?.copyWith(height: 1.5)),
+        const SizedBox(height: 24),
+      ],
+      OutlinedButton.icon(
+        onPressed: _busy ? null : _offlineTranscribe,
+        icon: const Icon(Icons.phone_android),
+        label: Text(offline == null ? 'Transcribe offline (on phone)' : 'Redo offline transcript'),
+      ),
+    ]);
+  }
+
+  Widget _filesTab() {
+    final t = Theme.of(context).textTheme;
+    final c = Theme.of(context).colorScheme;
+    return ListView(padding: const EdgeInsets.fromLTRB(16, 12, 16, 48), children: [
+      Text('Recording · ${fmtDuration(l.durationSec)} · ${fmtAudioSize(l.durationSec)}', style: t.titleSmall),
+      const SizedBox(height: 4),
+      for (final s in l.segments)
+        ListTile(
+          dense: true,
+          contentPadding: EdgeInsets.zero,
+          leading: const Icon(Icons.graphic_eq),
+          title: Text('${fmtDuration(s.startSec)} – ${fmtDuration(s.startSec + s.durationSec)}'),
+          trailing: s.transcript != null ? Icon(Icons.check_circle, color: c.primary, size: 18) : null,
+        ),
+      const Divider(height: 32),
+      Text('Board photos & slides', style: t.titleSmall),
+      const SizedBox(height: 4),
+      Text('Long-press to remove.', style: t.bodySmall?.copyWith(color: c.onSurfaceVariant)),
+      const SizedBox(height: 12),
+      Wrap(spacing: 8, runSpacing: 8, children: [
+        for (final a in l.attachments)
+          AttachmentThumb(
+            lecture: l,
+            attachment: a,
+            size: 100,
+            onLongPress: () async {
+              final ok = await showDialog<bool>(
+                context: context,
+                builder: (_) => AlertDialog(
+                  title: const Text('Remove this file?'),
+                  actions: [
+                    TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
+                    FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Remove')),
+                  ],
+                ),
+              );
+              if (ok == true) {
+                await LectureStore.removeAttachment(l, a);
+                if (mounted) setState(() {});
+              }
+            },
+          ),
+      ]),
+      const SizedBox(height: 16),
+      Wrap(spacing: 8, runSpacing: 8, children: [
+        FilledButton.tonalIcon(onPressed: _boardPhotos, icon: const Icon(Icons.photo_camera_outlined), label: const Text('Camera')),
+        FilledButton.tonalIcon(
+            onPressed: () => _added(pickGalleryPhotos(l)), icon: const Icon(Icons.photo_library_outlined), label: const Text('Gallery')),
+        FilledButton.tonalIcon(
+            onPressed: () => _added(pickSlides(l)), icon: const Icon(Icons.slideshow_outlined), label: const Text('Slides (PDF)')),
+      ]),
+      const SizedBox(height: 8),
+      Text('PowerPoint files: export them as PDF first.', style: t.bodySmall?.copyWith(color: c.onSurfaceVariant)),
+    ]);
+  }
 }
