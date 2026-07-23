@@ -260,4 +260,57 @@ class _LectureScreenState extends State<LectureScreen> with SingleTickerProvider
       ]),
     );
   }
+
+  Widget _notesTab() {
+    final notes = l.notes;
+    if (notes != null) {
+      return Markdown(
+        data: notes,
+        selectable: true,
+        padding: const EdgeInsets.fromLTRB(18, 12, 18, 48),
+        styleSheet: MarkdownStyleSheet.fromTheme(Theme.of(context)).copyWith(
+          h1: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700),
+          h2: Theme.of(context).textTheme.titleLarge?.copyWith(color: Theme.of(context).colorScheme.primary),
+          p: Theme.of(context).textTheme.bodyLarge?.copyWith(height: 1.5),
+          listBullet: Theme.of(context).textTheme.bodyLarge,
+        ),
+      );
+    }
+    final t = Theme.of(context).textTheme;
+    final c = Theme.of(context).colorScheme;
+    final willUseOffline = AppSettings.useOfflineTranscript && (l.offlineTranscript?.isNotEmpty ?? false);
+    return ListView(padding: const EdgeInsets.all(24), children: [
+      Icon(Icons.auto_stories_outlined, size: 64, color: c.primary),
+      const SizedBox(height: 16),
+      Text('Turn this lecture into notes', textAlign: TextAlign.center, style: t.titleLarge),
+      const SizedBox(height: 8),
+      Text(
+        'Connect to Wi-Fi, then tap Generate. '
+        '${willUseOffline ? 'Your offline transcript' : 'The recording (${fmtAudioSize(l.durationSec)})'}, '
+        '${l.boardCount} board photo${l.boardCount == 1 ? '' : 's'} and ${l.slidesCount} slide file${l.slidesCount == 1 ? '' : 's'} '
+        'will be sent to Gemini.',
+        textAlign: TextAlign.center,
+        style: t.bodyMedium?.copyWith(color: c.onSurfaceVariant),
+      ),
+      const SizedBox(height: 24),
+      FilledButton.icon(
+        onPressed: _busy || l.durationSec == 0 ? null : _generate,
+        icon: const Icon(Icons.auto_awesome),
+        label: const Text('Generate notes'),
+        style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+      ),
+      const SizedBox(height: 12),
+      OutlinedButton.icon(
+        onPressed: _busy ? null : () => _added(pickSlides(l)),
+        icon: const Icon(Icons.slideshow_outlined),
+        label: const Text('Add slides first'),
+        style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+      ),
+      if (l.status == 'interrupted') ...[
+        const SizedBox(height: 20),
+        Text('This recording was interrupted (the app was closed). Everything up to that point was recovered.',
+            textAlign: TextAlign.center, style: t.bodySmall?.copyWith(color: c.onSurfaceVariant)),
+      ],
+    ]);
+  }
 }
