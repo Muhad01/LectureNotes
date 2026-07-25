@@ -418,3 +418,27 @@ class _LectureScreenState extends State<LectureScreen> with SingleTickerProvider
     ]);
   }
 }
+
+class _ProgressCard extends StatelessWidget {
+  const _ProgressCard({required this.stage, required this.fraction});
+  final String stage;
+  final double? fraction;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = Theme.of(context).colorScheme;
+    return Container(
+      margin: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(color: c.primaryContainer, borderRadius: BorderRadius.circular(14)),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(stage, style: TextStyle(color: c.onPrimaryContainer, fontWeight: FontWeight.w600)),
+        const SizedBox(height: 10),
+        LinearProgressIndicator(value: fraction, borderRadius: BorderRadius.circular(4)),
+        const SizedBox(height: 6),
+        Text('Keep the app open. Finished parts are saved if it stops.',
+            style: TextStyle(color: c.onPrimaryContainer.withValues(alpha: 0.8), fontSize: 12)),
+      ]),
+    );
+  }
+}
