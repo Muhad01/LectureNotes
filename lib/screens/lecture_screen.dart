@@ -442,3 +442,29 @@ class _ProgressCard extends StatelessWidget {
     );
   }
 }
+
+class _ErrorCard extends StatelessWidget {
+  const _ErrorCard({required this.message, required this.onRetry, required this.onClose});
+  final String message;
+  final VoidCallback onRetry, onClose;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = Theme.of(context).colorScheme;
+    return Container(
+      margin: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+      padding: const EdgeInsets.fromLTRB(14, 6, 6, 6),
+      decoration: BoxDecoration(color: c.errorContainer, borderRadius: BorderRadius.circular(14)),
+      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Expanded(
+          child: Padding(
+            padding: const EdgeInsets.only(top: 8, bottom: 8),
+            child: Text(message, maxLines: 6, overflow: TextOverflow.ellipsis, style: TextStyle(color: c.onErrorContainer)),
+          ),
+        ),
+        TextButton(onPressed: onRetry, child: const Text('Retry')),
+        IconButton(onPressed: onClose, icon: Icon(Icons.close, color: c.onErrorContainer)),
+      ]),
+    );
+  }
+}
