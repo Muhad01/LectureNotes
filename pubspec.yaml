@@ -17,8 +17,10 @@ dependencies:
   path: ^1.9.0
   http: ^1.2.2                # Gemini REST API (upload + generate)
   shared_preferences: ^2.3.2
+  wakelock_plus: ^1.2.8       # keep screen on during offline transcription
   flutter_markdown_plus: ^1.0.3
   share_plus: ^11.0.0
+  whisper_edge: ^0.2.0        # on-device whisper.cpp (offline transcript)
 
 dev_dependencies:
   flutter_test:
