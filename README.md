@@ -50,3 +50,8 @@ It also adds the background-recording service and sets `minSdk = 24`.
 Things to know about the free tier:
 - It has per-minute and per-day limits. A one-hour lecture is about 6 audio parts plus one notes call.
 - Google may use free-tier inputs to improve its products. If that matters for a lecture, use a paid key, or turn on *Save mobile data* so only the offline transcript is sent.
+
+### Offline model
+Go to **Settings → Offline transcription → Download**, once, on Wi-Fi.
+- **Small (190 MB)** is clearly better for Urdu. Use it unless your phone struggles.
+- Expect it to take about as long as the lecture itself, or longer, on mid-range phones.
