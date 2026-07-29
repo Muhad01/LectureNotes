@@ -55,3 +55,17 @@ Things to know about the free tier:
 Go to **Settings → Offline transcription → Download**, once, on Wi-Fi.
 - **Small (190 MB)** is clearly better for Urdu. Use it unless your phone struggles.
 - Expect it to take about as long as the lecture itself, or longer, on mid-range phones.
+
+## Tips for good results
+- **Phone placement matters most.** Sit near the front, with the phone flat on the desk and the mic facing the teacher. Do a 1-minute test recording first.
+- **Board photos:** take them straight-on, and fill the frame with the board.
+- **PowerPoint:** export it to PDF first. Gemini reads PDFs, not .pptx files.
+- **Ask your instructor** before recording, if your university requires it.
+
+## Settings
+| Setting | Options |
+|---|---|
+| Transcript | As spoken (Roman Urdu + English) · translate everything to English |
+| Notes language | English · Roman Urdu + English |
+| Models | `gemini-flash-latest` by default (always Google's newest Flash). Changeable under *Advanced*. |
+| Save mobile data | Notes are made from the offline transcript, so no audio upload |
