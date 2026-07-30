@@ -69,3 +69,22 @@ Go to **Settings → Offline transcription → Download**, once, on Wi-Fi.
 | Notes language | English · Roman Urdu + English |
 | Models | `gemini-flash-latest` by default (always Google's newest Flash). Changeable under *Advanced*. |
 | Save mobile data | Notes are made from the offline transcript, so no audio upload |
+
+## Project layout
+```
+lib/
+  main.dart                      app + theme
+  models/lecture.dart            lecture, audio chunks, attachments (saved as JSON)
+  services/
+    recorder.dart                offline recording, 10-min chunks, pause/resume
+    storage.dart                 per-lecture folders, crash recovery
+    wav.dart                     repairs WAV headers after a crash
+    gemini.dart                  Gemini Files API upload + generateContent (REST)
+    prompts.dart                 transcript + notes prompts  <- tweak these
+    notes_pipeline.dart          upload -> transcribe -> notes, resumable
+    offline_transcriber.dart     on-device whisper.cpp (whisper_edge)
+    settings.dart
+  screens/                       home, record, camera, lecture (Notes/Transcript/Files), settings
+  widgets/attachments.dart
+android_overlay/                 manifest + Kotlin foreground service (copied by setup)
+```
