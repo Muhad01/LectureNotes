@@ -88,3 +88,8 @@ lib/
   widgets/attachments.dart
 android_overlay/                 manifest + Kotlin foreground service (copied by setup)
 ```
+
+## If the build fails
+- **Package version errors on `flutter pub get`:** bump the version in `pubspec.yaml` that it complains about.
+- **NDK version error:** Gradle prints the version it wants. Install it in Android Studio, or set `ndkVersion` in `android/app/build.gradle.kts`.
+- **Gemini "model not found":** put a current model name in *Settings → Advanced*, for example one listed at https://ai.google.dev/gemini-api/docs/models.
